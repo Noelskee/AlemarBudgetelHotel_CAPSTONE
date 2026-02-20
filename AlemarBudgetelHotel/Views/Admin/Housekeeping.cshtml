@@ -1,0 +1,284 @@
+@model IEnumerable<AlemarBudgetelHotel.Models.HousekeepingTask>
+@using AlemarBudgetelHotel.Models
+@using HKTaskStatus = AlemarBudgetelHotel.Models.TaskStatus
+
+@{
+    ViewData["Title"] = "Housekeeping Management";
+    Layout = "_AdminLayout";
+    var rooms = ViewBag.Rooms as IEnumerable<Room> ?? new List<Room>();
+    var staffList = ViewBag.Staff as IEnumerable<Staff> ?? new List<Staff>();
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-broom"></i> Housekeeping</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newTaskModal">
+            <i class="fas fa-plus"></i> New Task
+        </button>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Task Status Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h3 class="text-warning">@(Model?.Count(t => t.Status == HKTaskStatus.Pending) ?? 0)</h3>
+                    <p class="mb-0"><i class="fas fa-clock text-warning"></i> Pending</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <h3 class="text-info">@(Model?.Count(t => t.Status == HKTaskStatus.InProgress) ?? 0)</h3>
+                    <p class="mb-0"><i class="fas fa-spinner text-info"></i> In Progress</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <h3 class="text-success">@(Model?.Count(t => t.Status == HKTaskStatus.Completed) ?? 0)</h3>
+                    <p class="mb-0"><i class="fas fa-check-circle text-success"></i> Completed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <h3 class="text-primary">@(Model?.Count() ?? 0)</h3>
+                    <p class="mb-0"><i class="fas fa-list text-primary"></i> Total Tasks</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Buttons -->
+    <div class="mb-3">
+        <div class="btn-group">
+            <button class="btn btn-outline-secondary active" onclick="filterTasks('all', this)">All</button>
+            <button class="btn btn-outline-warning" onclick="filterTasks('Pending', this)">Pending</button>
+            <button class="btn btn-outline-info" onclick="filterTasks('InProgress', this)">In Progress</button>
+            <button class="btn btn-outline-success" onclick="filterTasks('Completed', this)">Completed</button>
+        </div>
+    </div>
+
+    <!-- Tasks Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="tasksTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Room</th>
+                                <th>Description</th>
+                                <th>Priority</th>
+                                <th>Assigned To</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var task in Model.OrderByDescending(t => t.CreatedAt))
+                            {
+                                <tr data-status="@task.Status">
+                                    <td><strong>#@task.TaskId</strong></td>
+                                    <td><i class="fas fa-bed"></i> Room @task.Room?.RoomNumber</td>
+                                    <td>@task.TaskDescription</td>
+                                    <td>
+                                        @if (task.Priority == TaskPriority.Urgent)
+                                        {
+                                            <span class="badge bg-danger">Urgent</span>
+                                        }
+                                        else if (task.Priority == TaskPriority.High)
+                                        {
+
+                                            <span class="badge bg-warning">High</span>
+                                        }
+                                        else if (task.Priority == TaskPriority.Medium)
+                                        {
+
+                                            <span class="badge bg-info">Medium</span>
+                                        }
+                                        else
+                                        {
+
+                                            <span class="badge bg-secondary">Low</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (task.AssignedTo != null)
+                                        {
+                                            <span><i class="fas fa-user"></i> @task.AssignedTo.FullName</span>
+                                        }
+                                        else
+                                        {
+
+                                            <span class="text-muted">Unassigned</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (task.Status == HKTaskStatus.Completed)
+                                        {
+                                            <span class="badge bg-success">Completed</span>
+                                        }
+                                        else if (task.Status == HKTaskStatus.InProgress)
+                                        {
+
+                                            <span class="badge bg-info">In Progress</span>
+                                        }
+                                        else if (task.Status == HKTaskStatus.Pending)
+                                        {
+
+                                            <span class="badge bg-warning">Pending</span>
+                                        }
+                                        else
+                                        {
+
+                                            <span class="badge bg-secondary">Cancelled</span>
+                                        }
+                                    </td>
+                                    <td><small>@task.CreatedAt.ToString("MMM dd, hh:mm tt")</small></td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            @if (task.Status != HKTaskStatus.InProgress && task.Status != HKTaskStatus.Completed)
+                                            {
+                                                <form method="post" asp-action="UpdateTaskStatus" asp-controller="Admin" style="display:inline;">
+                                                    <input type="hidden" name="taskId" value="@task.TaskId" />
+                                                    <input type="hidden" name="status" value="InProgress" />
+                                                    <button type="submit" class="btn btn-sm btn-info" title="Start Task">
+                                                        <i class="fas fa-play"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            @if (task.Status != HKTaskStatus.Completed)
+                                            {
+                                                <form method="post" asp-action="UpdateTaskStatus" asp-controller="Admin" style="display:inline;">
+                                                    <input type="hidden" name="taskId" value="@task.TaskId" />
+                                                    <input type="hidden" name="status" value="Completed" />
+                                                    <button type="submit" class="btn btn-sm btn-success" title="Mark Complete" onclick="return confirm('Mark task #@task.TaskId as completed?')">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            @if (task.Status != HKTaskStatus.Cancelled && task.Status != HKTaskStatus.Completed)
+                                            {
+                                                <form method="post" asp-action="UpdateTaskStatus" asp-controller="Admin" style="display:inline;">
+                                                    <input type="hidden" name="taskId" value="@task.TaskId" />
+                                                    <input type="hidden" name="status" value="Cancelled" />
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="Cancel Task">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-tasks fa-4x text-muted mb-3"></i>
+                    <h4>No Tasks Yet</h4>
+                    <p class="text-muted">Create housekeeping tasks to manage room cleaning and maintenance.</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newTaskModal">
+                        <i class="fas fa-plus"></i> Create First Task
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- New Task Modal -->
+<div class="modal fade" id="newTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-plus"></i> Create New Task</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-action="CreateHousekeepingTask" asp-controller="Admin">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Room *</label>
+                        <select name="roomId" class="form-select" required>
+                            <option value="">Select Room</option>
+                            @foreach (var room in rooms)
+                            {
+                                <option value="@room.RoomId">Room @room.RoomNumber (@room.Type) - @room.Status</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Task Description *</label>
+                        <textarea name="taskDescription" class="form-control" rows="3" required placeholder="e.g. Clean room, change bedsheets..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Priority *</label>
+                        <select name="priority" class="form-select">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Assign To (Optional)</label>
+                        <select name="assignedToId" class="form-select">
+                            <option value="">Unassigned</option>
+                            @foreach (var staff in staffList)
+                            {
+                                <option value="@staff.StaffId">@staff.FullName (@staff.Role)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Create Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function filterTasks(status, btn) {
+            document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.querySelectorAll('#tasksTable tbody tr').forEach(row => {
+                if (status === 'all') {
+                    row.style.display = '';
+                } else {
+                    row.style.display = row.dataset.status === status ? '' : 'none';
+                }
+            });
+        }
+    </script>
+}

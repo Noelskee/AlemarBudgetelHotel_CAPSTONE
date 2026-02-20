@@ -1,0 +1,675 @@
+@model AlemarBudgetelHotel.Models.Room
+
+@{
+    ViewData["Title"] = "Book Room";
+}
+
+@section Styles {
+    <style>
+        :root {
+            --gold: #C9A84C;
+            --gold-light: #E8C97A;
+            --dark: #0A0A0A;
+            --dark-2: #111111;
+            --dark-3: #1A1A1A;
+            --cream: #F5F0E8;
+            --white: #FFFFFF;
+            --gray: #888888;
+        }
+
+        .booking-wrapper {
+            padding: 60px 80px;
+            min-height: calc(100vh - 90px);
+            background: var(--dark-2);
+        }
+
+        /* ─── CARD BASE ─── */
+        .bk-card {
+            background: var(--dark-3);
+            border: 1px solid rgba(201,168,76,0.15);
+            border-radius: 0;
+        }
+
+        .bk-card-header {
+            background: linear-gradient(135deg, rgba(201,168,76,0.18) 0%, rgba(201,168,76,0.06) 100%);
+            border-bottom: 1px solid rgba(201,168,76,0.2);
+            padding: 22px 28px;
+        }
+
+            .bk-card-header h3 {
+                font-family: 'Playfair Display', serif;
+                font-size: 1.5rem;
+                font-weight: 700;
+                color: var(--white);
+                margin: 0;
+            }
+
+                .bk-card-header h3 i {
+                    color: var(--gold);
+                    margin-right: 8px;
+                }
+
+        .bk-card-body {
+            padding: 36px 28px;
+        }
+
+        /* ─── SECTION LABEL ─── */
+        .form-section-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .form-section-label::before {
+                content: '';
+                width: 28px;
+                height: 1px;
+                background: var(--gold);
+            }
+
+        /* ─── FORM CONTROLS ─── */
+        .f-label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+            .f-label .req {
+                color: #E8C97A;
+                margin-left: 2px;
+            }
+
+        .f-control {
+            width: 100%;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--cream);
+            padding: 13px 16px;
+            font-family: 'Jost', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.3s, background 0.3s;
+            border-radius: 0;
+            -webkit-appearance: none;
+        }
+
+            .f-control:focus {
+                border-color: var(--gold);
+                background: rgba(201,168,76,0.04);
+            }
+
+            .f-control::placeholder {
+                color: rgba(245,240,232,0.22);
+            }
+
+            .f-control:read-only {
+                background: rgba(255,255,255,0.015);
+                color: var(--gray);
+                cursor: not-allowed;
+                border-color: rgba(255,255,255,0.06);
+            }
+
+            .f-control option {
+                background: #1A1A1A;
+                color: var(--cream);
+            }
+
+        .f-hint {
+            font-size: 0.75rem;
+            color: var(--gray);
+            margin-top: 6px;
+        }
+
+            .f-hint i {
+                color: var(--gold);
+                font-size: 0.65rem;
+            }
+
+        .f-group {
+            margin-bottom: 22px;
+        }
+
+        .f-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* ─── DIVIDER ─── */
+        .gold-hr {
+            border: none;
+            border-top: 1px solid rgba(201,168,76,0.15);
+            margin: 28px 0;
+        }
+
+        /* ─── SUMMARY BOX ─── */
+        .summary-box {
+            background: rgba(201,168,76,0.06);
+            border: 1px solid rgba(201,168,76,0.2);
+            padding: 24px;
+            margin: 8px 0 24px;
+        }
+
+        .summary-title {
+            font-size: 0.68rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.88rem;
+            color: var(--gray);
+            margin-bottom: 10px;
+        }
+
+            .summary-row strong {
+                color: var(--cream);
+                font-weight: 500;
+            }
+
+            .summary-row.total {
+                border-top: 1px solid rgba(201,168,76,0.2);
+                padding-top: 14px;
+                margin-top: 4px;
+                color: var(--cream);
+                font-size: 1rem;
+            }
+
+                .summary-row.total .amount {
+                    font-family: 'Playfair Display', serif;
+                    font-size: 1.6rem;
+                    font-weight: 700;
+                    color: var(--gold);
+                }
+
+        .badge-gcash {
+            background: rgba(0,180,100,0.15);
+            border: 1px solid rgba(0,180,100,0.3);
+            color: #4CD9A0;
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            font-weight: 600;
+        }
+
+        /* ─── BUTTONS ─── */
+        .btn-book {
+            width: 100%;
+            background: var(--gold);
+            color: var(--dark);
+            border: none;
+            padding: 16px;
+            font-family: 'Jost', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+
+            .btn-book:hover {
+                background: var(--gold-light);
+                transform: translateY(-2px);
+                box-shadow: 0 10px 32px rgba(201,168,76,0.25);
+            }
+
+            .btn-book:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+        .btn-back {
+            width: 100%;
+            background: transparent;
+            color: var(--gray);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 14px;
+            font-family: 'Jost', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .btn-back:hover {
+                border-color: var(--gold);
+                color: var(--gold);
+            }
+
+        /* ─── ERROR ALERT ─── */
+        .alert-error {
+            background: rgba(220,53,69,0.1);
+            border: 1px solid rgba(220,53,69,0.3);
+            color: #ff8a8a;
+            padding: 14px 18px;
+            font-size: 0.88rem;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ─── SIDEBAR CARD ─── */
+        .sidebar-card {
+            background: var(--dark-3);
+            border: 1px solid rgba(201,168,76,0.15);
+            position: sticky;
+            top: 110px;
+        }
+
+        .sidebar-header {
+            background: linear-gradient(135deg, rgba(201,168,76,0.18) 0%, rgba(201,168,76,0.06) 100%);
+            border-bottom: 1px solid rgba(201,168,76,0.2);
+            padding: 18px 24px;
+        }
+
+            .sidebar-header h5 {
+                font-family: 'Playfair Display', serif;
+                font-size: 1.1rem;
+                color: var(--white);
+                margin: 0;
+            }
+
+                .sidebar-header h5 i {
+                    color: var(--gold);
+                    margin-right: 8px;
+                }
+
+        .sidebar-body {
+            padding: 24px;
+        }
+
+        .room-img-wrap {
+            height: 190px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            background: #111;
+        }
+
+            .room-img-wrap img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                filter: brightness(0.85);
+                transition: transform 0.5s ease;
+            }
+
+            .room-img-wrap:hover img {
+                transform: scale(1.04);
+            }
+
+        .room-img-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gray);
+            font-size: 3rem;
+        }
+
+        .room-type-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--white);
+            margin-bottom: 4px;
+        }
+
+        .room-desc {
+            font-size: 0.84rem;
+            color: var(--gray);
+            line-height: 1.7;
+            margin-bottom: 18px;
+        }
+
+        .pricing-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.86rem;
+            color: var(--gray);
+        }
+
+            .pricing-row:last-child {
+                border-bottom: none;
+            }
+
+            .pricing-row i {
+                color: var(--gold);
+                margin-right: 6px;
+                font-size: 0.75rem;
+            }
+
+            .pricing-row strong {
+                color: var(--gold-light);
+                font-weight: 600;
+            }
+
+        .detail-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.86rem;
+            color: var(--gray);
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+
+            .detail-row:last-child {
+                border-bottom: none;
+            }
+
+            .detail-row i {
+                color: var(--gold);
+                width: 16px;
+                font-size: 0.8rem;
+            }
+
+            .detail-row strong {
+                color: var(--cream);
+            }
+
+        .next-step-box {
+            background: rgba(0,180,100,0.07);
+            border: 1px solid rgba(0,180,100,0.2);
+            padding: 16px;
+            margin-top: 18px;
+        }
+
+            .next-step-box h6 {
+                font-size: 0.65rem;
+                letter-spacing: 3px;
+                text-transform: uppercase;
+                color: #4CD9A0;
+                margin-bottom: 8px;
+            }
+
+            .next-step-box p {
+                font-size: 0.82rem;
+                color: var(--gray);
+                margin: 0;
+                line-height: 1.6;
+            }
+
+        /* ─── RESPONSIVE ─── */
+        @@media (max-width: 900px) {
+            .booking-wrapper {
+                padding: 40px 20px;
+            }
+
+            .f-row {
+                grid-template-columns: 1fr;
+            }
+
+            .booking-grid {
+                display: flex;
+                flex-direction: column;
+                gap: 28px;
+            }
+
+            .sidebar-card {
+                position: static;
+            }
+        }
+    </style>
+}
+
+<div class="booking-wrapper">
+    <div class="booking-grid" style="display: grid; grid-template-columns: 1fr 380px; gap: 32px; align-items: start;">
+
+        <!-- ── MAIN FORM ── -->
+        <div class="bk-card">
+            <div class="bk-card-header">
+                <h3><i class="fas fa-calendar-check"></i> Book Room @Model.RoomNumber</h3>
+            </div>
+            <div class="bk-card-body">
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert-error">
+                        <i class="fas fa-exclamation-circle"></i> @ViewBag.Error
+                    </div>
+                }
+
+                <form method="post" asp-controller="Customer" asp-action="CreateReservation" id="bookingForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="roomId" value="@Model.RoomId" />
+
+                    <!-- Guest Info -->
+                    <div class="form-section-label"><i class="fas fa-user"></i> Guest Information</div>
+
+                    <div class="f-row">
+                        <div class="f-group">
+                            <label class="f-label">Full Name <span class="req">*</span></label>
+                            <input type="text" name="guestName" class="f-control"
+                                   placeholder="Juan Dela Cruz" required />
+                        </div>
+                        <div class="f-group">
+                            <label class="f-label">Phone Number <span class="req">*</span></label>
+                            <input type="tel" name="guestPhone" id="guestPhone" class="f-control"
+                                   placeholder="09XXXXXXXXX" maxlength="11" required />
+                        </div>
+                    </div>
+
+                    <div class="f-group">
+                        <label class="f-label">Email Address</label>
+                        <input type="email" name="guestEmail" class="f-control"
+                               placeholder="juan@example.com" />
+                    </div>
+
+                    <hr class="gold-hr" />
+
+                    <!-- Booking Details -->
+                    <div class="form-section-label"><i class="fas fa-calendar"></i> Booking Details</div>
+
+                    <div class="f-group">
+                        <label class="f-label">Check-in Date &amp; Time</label>
+                        <input type="text" class="f-control" readonly
+                               value="@DateTime.Now.ToString("MMMM dd, yyyy hh:mm tt")" />
+                        <div class="f-hint"><i class="fas fa-info-circle"></i> Check-in starts immediately upon booking</div>
+                    </div>
+
+                    <div class="f-group">
+                        <label class="f-label">Select Duration <span class="req">*</span></label>
+                        <select name="duration" id="durationSelect" class="f-control" required>
+                            <option value="">— Choose a duration —</option>
+                            <option value="0" data-hours="3" data-price="@Model.Price3Hours">3 Hours &nbsp;—&nbsp; ₱@Model.Price3Hours.ToString("N2")</option>
+                            <option value="1" data-hours="12" data-price="@Model.Price12Hours">12 Hours &nbsp;—&nbsp; ₱@Model.Price12Hours.ToString("N2")</option>
+                            <option value="2" data-hours="24" data-price="@Model.Price24Hours">24 Hours &nbsp;—&nbsp; ₱@Model.Price24Hours.ToString("N2")</option>
+                        </select>
+                    </div>
+
+                    <div class="f-group">
+                        <label class="f-label">Check-out Date &amp; Time</label>
+                        <input type="text" id="checkOutDisplay" class="f-control" readonly
+                               placeholder="Select a duration to see check-out time" />
+                    </div>
+
+                    <hr class="gold-hr" />
+
+                    <!-- Summary -->
+                    <div class="summary-box">
+                        <div class="summary-title"><i class="fas fa-receipt"></i> Booking Summary</div>
+                        <div class="summary-row">
+                            <span>Room</span>
+                            <strong>@Model.RoomNumber — @Model.Type</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Check-in</span>
+                            <strong>@DateTime.Now.ToString("MMM dd, yyyy hh:mm tt")</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Payment</span>
+                            <span class="badge-gcash"><i class="fas fa-mobile-alt"></i> GCash</span>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total Amount</span>
+                            <span id="totalAmount" class="amount">₱0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <button type="submit" class="btn-book" id="submitBtn">
+                        <i class="fas fa-arrow-right"></i> Proceed to Payment
+                    </button>
+                    <a href="/Customer/Rooms" class="btn-back">
+                        <i class="fas fa-arrow-left"></i> Back to Rooms
+                    </a>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- ── SIDEBAR ── -->
+        <div class="sidebar-card">
+            <div class="sidebar-header">
+                <h5><i class="fas fa-info-circle"></i> Room Details</h5>
+            </div>
+            <div class="sidebar-body">
+
+                <div class="room-img-wrap">
+                    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                    {
+                        <img src="@Model.ImageUrl" alt="@Model.Type Room"
+                             onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'room-img-placeholder\'><i class=\'fas fa-bed\'></i></div>'" />
+                    }
+                    else
+                    {
+                        <div class="room-img-placeholder"><i class="fas fa-bed"></i></div>
+                    }
+                </div>
+
+                <div class="room-type-name">@Model.Type Room</div>
+                <p class="room-desc">@Model.Description</p>
+
+                <hr class="gold-hr" style="margin: 14px 0;" />
+
+                <div class="form-section-label" style="margin-bottom: 12px;"><i class="fas fa-tag"></i> Pricing</div>
+                <div class="pricing-row">
+                    <span><i class="fas fa-clock"></i> 3 Hours</span>
+                    <strong>₱@Model.Price3Hours.ToString("N2")</strong>
+                </div>
+                <div class="pricing-row">
+                    <span><i class="fas fa-clock"></i> 12 Hours</span>
+                    <strong>₱@Model.Price12Hours.ToString("N2")</strong>
+                </div>
+                <div class="pricing-row">
+                    <span><i class="fas fa-clock"></i> 24 Hours</span>
+                    <strong>₱@Model.Price24Hours.ToString("N2")</strong>
+                </div>
+
+                <hr class="gold-hr" style="margin: 18px 0;" />
+
+                <div class="detail-row">
+                    <i class="fas fa-door-open"></i>
+                    <span>Room <strong>@Model.RoomNumber</strong></span>
+                </div>
+                <div class="detail-row">
+                    <i class="fas fa-users"></i>
+                    <span>Capacity: <strong>@Model.Capacity guests</strong></span>
+                </div>
+                <div class="detail-row">
+                    <i class="fas fa-building"></i>
+                    <span>Floor: <strong>@Model.Floor</strong></span>
+                </div>
+                <div class="detail-row">
+                    <i class="fas fa-check-circle" style="color:#4CD9A0;"></i>
+                    <span>Status: <strong style="color:#4CD9A0;">Available</strong></span>
+                </div>
+
+                <div class="next-step-box">
+                    <h6><i class="fas fa-mobile-alt"></i> Next Step</h6>
+                    <p>After submitting, you'll be directed to GCash payment to complete your reservation securely.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const durationSelect = document.getElementById('durationSelect');
+            const checkOutDisplay = document.getElementById('checkOutDisplay');
+            const totalAmountDisplay = document.getElementById('totalAmount');
+            const guestPhone = document.getElementById('guestPhone');
+
+            durationSelect.addEventListener('change', function () {
+                const selectedOption = this.options[this.selectedIndex];
+                if (this.value !== '') {
+                    const hours = parseInt(selectedOption.dataset.hours);
+                    const price = parseFloat(selectedOption.dataset.price);
+                    const checkOut = new Date(new Date().getTime() + (hours * 60 * 60 * 1000));
+                    const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+                    checkOutDisplay.value = checkOut.toLocaleDateString('en-US', options);
+                    totalAmountDisplay.textContent = '₱' + price.toFixed(2);
+                } else {
+                    checkOutDisplay.value = '';
+                    totalAmountDisplay.textContent = '₱0.00';
+                }
+            });
+
+            guestPhone.addEventListener('input', function () {
+                this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11);
+            });
+
+            document.getElementById('bookingForm').addEventListener('submit', function (e) {
+                const phone = guestPhone.value;
+
+                if (durationSelect.value === '') {
+                    e.preventDefault();
+                    alert('Please select a duration.');
+                    durationSelect.focus();
+                    return false;
+                }
+
+                if (phone.length !== 11 || !phone.startsWith('09')) {
+                    e.preventDefault();
+                    alert('Please enter a valid phone number (09XXXXXXXXX).');
+                    guestPhone.focus();
+                    return false;
+                }
+
+                const btn = document.getElementById('submitBtn');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            });
+        });
+    </script>
+}

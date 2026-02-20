@@ -1,0 +1,857 @@
+@model AlemarBudgetelHotel.Models.Reservation
+
+@{
+    ViewData["Title"] = "Payment";
+}
+
+@section Styles {
+    <style>
+        .payment-wrapper {
+            padding: 60px 80px;
+            background: var(--dark-2);
+            min-height: calc(100vh - 90px);
+        }
+
+        /* ─── PROGRESS STEPS ─── */
+        .progress-steps {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 48px;
+            gap: 0;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-circle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            border: 2px solid;
+            transition: all 0.3s;
+        }
+
+        .step.done .step-circle {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--dark);
+        }
+
+        .step.active .step-circle {
+            background: transparent;
+            border-color: var(--gold);
+            color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(201,168,76,0.15);
+        }
+
+        .step.pending .step-circle {
+            background: transparent;
+            border-color: rgba(255,255,255,0.1);
+            color: var(--gray);
+        }
+
+        .step-label {
+            font-size: 0.62rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gray);
+        }
+
+        .step.done .step-label,
+        .step.active .step-label {
+            color: var(--gold);
+        }
+
+        .step-line {
+            flex: 1;
+            height: 2px;
+            max-width: 100px;
+            margin-bottom: 22px;
+        }
+
+            .step-line.done {
+                background: var(--gold);
+            }
+
+            .step-line.pending {
+                background: rgba(255,255,255,0.08);
+            }
+
+        /* ─── PAYMENT GRID ─── */
+        .payment-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 32px;
+            align-items: start;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* ─── CARD BASE ─── */
+        .pay-card {
+            background: var(--dark-3);
+            border: 1px solid rgba(201,168,76,0.15);
+        }
+
+        .pay-card-header {
+            background: linear-gradient(135deg, rgba(201,168,76,0.18) 0%, rgba(201,168,76,0.06) 100%);
+            border-bottom: 1px solid rgba(201,168,76,0.2);
+            padding: 20px 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+            .pay-card-header i {
+                color: var(--gold);
+                font-size: 1.1rem;
+            }
+
+            .pay-card-header h4 {
+                font-family: 'Playfair Display', serif;
+                font-size: 1.15rem;
+                font-weight: 700;
+                color: var(--white);
+                margin: 0;
+            }
+
+            .pay-card-header p {
+                font-size: 0.78rem;
+                color: var(--gray);
+                margin: 2px 0 0;
+            }
+
+        .pay-card-body {
+            padding: 28px;
+        }
+
+        /* ─── RESERVATION SUMMARY ─── */
+        .res-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            margin-bottom: 20px;
+        }
+
+        .res-item {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+            .res-item:nth-child(odd) {
+                padding-right: 20px;
+            }
+
+            .res-item:nth-child(even) {
+                padding-left: 20px;
+                border-left: 1px solid rgba(255,255,255,0.05);
+            }
+
+        .res-label {
+            font-size: 0.62rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 4px;
+        }
+
+        .res-value {
+            font-size: 0.9rem;
+            color: var(--cream);
+            font-weight: 400;
+        }
+
+        .duration-badge {
+            display: inline-block;
+            background: rgba(201,168,76,0.12);
+            border: 1px solid rgba(201,168,76,0.25);
+            color: var(--gold);
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            font-weight: 600;
+        }
+
+        .total-row {
+            background: rgba(201,168,76,0.06);
+            border: 1px solid rgba(201,168,76,0.2);
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .total-label {
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+
+        .total-amount {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        /* ─── GCASH SECTION ─── */
+        .gcash-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        /* QR box */
+        .qr-box {
+            background: #fff;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 220px;
+        }
+
+            .qr-box canvas,
+            .qr-box img {
+                display: block;
+            }
+
+        .qr-amount {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0D7C3D;
+            text-align: center;
+        }
+
+        .qr-label {
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #555;
+            text-align: center;
+        }
+
+        /* Instructions */
+        .instructions-box {
+            background: rgba(13,124,61,0.07);
+            border: 1px solid rgba(13,124,61,0.2);
+            padding: 20px;
+        }
+
+        .gcash-number-box {
+            background: rgba(13,124,61,0.1);
+            border: 1px solid rgba(13,124,61,0.25);
+            padding: 14px 16px;
+            margin-bottom: 16px;
+        }
+
+        .gcash-number-label {
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #4CD9A0;
+            margin-bottom: 4px;
+        }
+
+        .gcash-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #4CD9A0;
+        }
+
+        .gcash-name {
+            font-size: 0.8rem;
+            color: rgba(76,217,160,0.7);
+            margin-top: 2px;
+        }
+
+        .steps-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+            .steps-list li {
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 7px 0;
+                font-size: 0.84rem;
+                color: var(--gray);
+                border-bottom: 1px solid rgba(255,255,255,0.04);
+            }
+
+                .steps-list li:last-child {
+                    border-bottom: none;
+                }
+
+        .step-num {
+            width: 20px;
+            height: 20px;
+            background: rgba(201,168,76,0.15);
+            border: 1px solid rgba(201,168,76,0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: var(--gold);
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* ─── FORM CONTROLS ─── */
+        .form-section-label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .form-section-label::before {
+                content: '';
+                width: 28px;
+                height: 1px;
+                background: var(--gold);
+            }
+
+        .f-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .f-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .f-label {
+            font-size: 0.65rem;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+
+        .f-control {
+            width: 100%;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--cream);
+            padding: 13px 16px;
+            font-family: 'Jost', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.3s, background 0.3s;
+            border-radius: 0;
+            letter-spacing: 1px;
+        }
+
+            .f-control:focus {
+                border-color: var(--gold);
+                background: rgba(201,168,76,0.04);
+            }
+
+            .f-control::placeholder {
+                color: rgba(245,240,232,0.2);
+            }
+
+        .f-hint {
+            font-size: 0.72rem;
+            color: var(--gray);
+        }
+
+            .f-hint i {
+                color: var(--gold);
+                font-size: 0.62rem;
+            }
+
+        /* ─── ALERT ─── */
+        .alert-warn {
+            background: rgba(251,191,36,0.07);
+            border: 1px solid rgba(251,191,36,0.25);
+            padding: 14px 18px;
+            font-size: 0.85rem;
+            color: rgba(245,240,232,0.75);
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            margin-bottom: 22px;
+        }
+
+            .alert-warn i {
+                color: #FBBF24;
+                flex-shrink: 0;
+                margin-top: 2px;
+            }
+
+        .alert-success-box {
+            background: rgba(13,124,61,0.1);
+            border: 1px solid rgba(13,124,61,0.3);
+            padding: 14px 18px;
+            font-size: 0.88rem;
+            color: #4CD9A0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .alert-error-box {
+            background: rgba(220,53,69,0.1);
+            border: 1px solid rgba(220,53,69,0.3);
+            color: #ff8a8a;
+            padding: 14px 18px;
+            font-size: 0.88rem;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        /* ─── BUTTONS ─── */
+        .btn-confirm {
+            width: 100%;
+            background: var(--gold);
+            color: var(--dark);
+            border: none;
+            padding: 16px;
+            font-family: 'Jost', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+
+            .btn-confirm:hover {
+                background: var(--gold-light);
+                transform: translateY(-2px);
+                box-shadow: 0 10px 32px rgba(201,168,76,0.25);
+            }
+
+            .btn-confirm:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+        .btn-cancel {
+            width: 100%;
+            background: transparent;
+            color: var(--gray);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 14px;
+            font-family: 'Jost', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+
+            .btn-cancel:hover {
+                border-color: rgba(220,53,69,0.5);
+                color: #ff8a8a;
+            }
+
+        .gold-hr {
+            border: none;
+            border-top: 1px solid rgba(201,168,76,0.15);
+            margin: 24px 0;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @@media (max-width: 1024px) {
+            .payment-wrapper {
+                padding: 40px 30px;
+            }
+
+            .payment-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .payment-wrapper {
+                padding: 28px 16px;
+            }
+
+            .gcash-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .res-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .res-item:nth-child(even) {
+                border-left: none;
+                padding-left: 0;
+            }
+
+            .f-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+}
+
+<div class="payment-wrapper">
+
+    <!-- ── PROGRESS ── -->
+    <div class="progress-steps">
+        <div class="step done">
+            <div class="step-circle"><i class="fas fa-check"></i></div>
+            <div class="step-label">Booking</div>
+        </div>
+        <div class="step-line done"></div>
+        <div class="step active">
+            <div class="step-circle">2</div>
+            <div class="step-label">Payment</div>
+        </div>
+        <div class="step-line pending"></div>
+        <div class="step pending">
+            <div class="step-circle">3</div>
+            <div class="step-label">Confirmed</div>
+        </div>
+    </div>
+
+    <div class="payment-grid">
+
+        <!-- ── LEFT: RESERVATION + GCASH ── -->
+        <div>
+
+            <!-- Alerts -->
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert-success-box">
+                    <i class="fas fa-check-circle"></i> @TempData["Success"]
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert-error-box">
+                    <i class="fas fa-exclamation-circle"></i> @TempData["Error"]
+                </div>
+            }
+
+            <!-- Reservation Details -->
+            <div class="pay-card" style="margin-bottom: 24px;">
+                <div class="pay-card-header">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <h4>Reservation Details</h4>
+                        <p>Review your booking before payment</p>
+                    </div>
+                </div>
+                <div class="pay-card-body">
+                    <div class="res-grid">
+                        <div class="res-item">
+                            <div class="res-label">Guest Name</div>
+                            <div class="res-value">@Model.Customer?.FullName</div>
+                        </div>
+                        <div class="res-item">
+                            <div class="res-label">Phone</div>
+                            <div class="res-value">@Model.Customer?.PhoneNumber</div>
+                        </div>
+                        <div class="res-item">
+                            <div class="res-label">Room</div>
+                            <div class="res-value">@Model.Room?.RoomNumber &mdash; @Model.Room?.Type</div>
+                        </div>
+                        <div class="res-item">
+                            <div class="res-label">Duration</div>
+                            <div class="res-value">
+                                @if (Model.Duration == DurationOption.ThreeHours)
+                                {
+                                    <span class="duration-badge">3 Hours</span>
+                                }
+                                else if (Model.Duration == DurationOption.TwelveHours)
+                                {
+                                    <span class="duration-badge">12 Hours</span>
+                                }
+                                else
+                                {
+                                    <span class="duration-badge">24 Hours</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="res-item">
+                            <div class="res-label">Check-in</div>
+                            <div class="res-value">@Model.CheckInDateTime.ToString("MMM dd, hh:mm tt")</div>
+                        </div>
+                        <div class="res-item">
+                            <div class="res-label">Check-out</div>
+                            <div class="res-value">@Model.CheckOutDateTime.ToString("MMM dd, hh:mm tt")</div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(Model.Customer?.Email))
+                        {
+                            <div class="res-item" style="grid-column: span 2;">
+                                <div class="res-label">Email</div>
+                                <div class="res-value">@Model.Customer.Email</div>
+                            </div>
+                        }
+                    </div>
+                    <div class="total-row">
+                        <span class="total-label"><i class="fas fa-receipt"></i> Total Amount</span>
+                        <span class="total-amount">₱@Model.TotalAmount.ToString("N2")</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GCash Section -->
+            <div class="pay-card">
+                <div class="pay-card-header">
+                    <i class="fas fa-mobile-alt"></i>
+                    <div>
+                        <h4>GCash Payment</h4>
+                        <p>Scan QR or send to the number below</p>
+                    </div>
+                </div>
+                <div class="pay-card-body">
+                    <div class="gcash-layout">
+
+                        <!-- QR Code -->
+                        <div>
+                            <div style="font-size:0.62rem; letter-spacing:3px; text-transform:uppercase; color:var(--gold); margin-bottom:10px;">
+                                <i class="fas fa-qrcode"></i> Scan QR Code
+                            </div>
+                            <div class="qr-box">
+                                <canvas id="gcashQR"></canvas>
+                                <div class="qr-amount">₱@Model.TotalAmount.ToString("N2")</div>
+                                <div class="qr-label">Alemar Budgetel Hotel</div>
+                            </div>
+                        </div>
+
+                        <!-- Instructions -->
+                        <div class="instructions-box">
+                            <div class="gcash-number-box">
+                                <div class="gcash-number-label"><i class="fas fa-mobile-alt"></i> GCash Number</div>
+                                <div class="gcash-number">0917-123-4567</div>
+                                <div class="gcash-name">Alemar Budgetel Hotel</div>
+                            </div>
+                            <ul class="steps-list">
+                                <li><span class="step-num">1</span> Open your GCash app</li>
+                                <li><span class="step-num">2</span> Scan QR or send to number above</li>
+                                <li><span class="step-num">3</span> Enter amount: <strong style="color:var(--gold);">₱@Model.TotalAmount.ToString("N2")</strong></li>
+                                <li><span class="step-num">4</span> Complete the payment</li>
+                                <li><span class="step-num">5</span> Copy the reference number &amp; enter below</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Payment Form -->
+                    <hr class="gold-hr" />
+                    <div class="form-section-label"><i class="fas fa-receipt"></i> Payment Confirmation</div>
+
+                    <form method="post" asp-controller="Customer" asp-action="ConfirmPayment" id="paymentForm">
+                        <input type="hidden" name="reservationId" value="@Model.ReservationId" />
+
+                        <div class="f-row">
+                            <div class="f-group">
+                                <label class="f-label"><i class="fas fa-hashtag"></i> GCash Reference No. *</label>
+                                <input type="text"
+                                       name="gcashReferenceNumber"
+                                       id="gcashRefInput"
+                                       class="f-control"
+                                       placeholder="13-digit reference"
+                                       required
+                                       maxlength="13" />
+                                <div class="f-hint"><i class="fas fa-info-circle"></i> Found in your GCash receipt</div>
+                            </div>
+                            <div class="f-group">
+                                <label class="f-label"><i class="fas fa-phone"></i> GCash Mobile No. *</label>
+                                <input type="tel"
+                                       name="gcashPhoneNumber"
+                                       id="gcashPhoneInput"
+                                       class="f-control"
+                                       placeholder="09XXXXXXXXX"
+                                       required
+                                       maxlength="11" />
+                                <div class="f-hint"><i class="fas fa-info-circle"></i> Number used for payment</div>
+                            </div>
+                        </div>
+
+                        <div class="alert-warn">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span><strong style="color:var(--gold);">Important:</strong> Ensure you have completed the GCash payment before submitting. Your reservation is confirmed only after payment verification.</span>
+                        </div>
+
+                        <button type="submit" class="btn-confirm" id="submitBtn">
+                            <i class="fas fa-check-circle"></i> Confirm Payment &amp; Complete Booking
+                        </button>
+                        <a href="/Customer/Rooms" class="btn-cancel">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── RIGHT: STICKY SUMMARY ── -->
+        <div class="pay-card" style="position: sticky; top: 110px;">
+            <div class="pay-card-header">
+                <i class="fas fa-clipboard-list"></i>
+                <div>
+                    <h4>Order Summary</h4>
+                    <p>Reservation #@Model.ReservationId</p>
+                </div>
+            </div>
+            <div class="pay-card-body">
+
+                @if (!string.IsNullOrEmpty(Model.Room?.ImageUrl))
+                {
+                    <div style="height:180px; overflow:hidden; margin-bottom:18px;">
+                        <img src="@Model.Room.ImageUrl"
+                             alt="@Model.Room.Type"
+                             style="width:100%; height:100%; object-fit:cover; filter:brightness(0.75);"
+                             onerror="this.parentElement.style.display='none'" />
+                    </div>
+                }
+
+                <div style="font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; color:var(--white); margin-bottom:4px;">
+                    @Model.Room?.Type Room
+                </div>
+                <div style="font-size:0.8rem; color:var(--gray); margin-bottom:18px;">
+                    Room @Model.Room?.RoomNumber &bull; Floor @Model.Room?.Floor &bull; Up to @Model.Room?.Capacity guests
+                </div>
+
+                <hr class="gold-hr" style="margin:14px 0;" />
+
+                <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:18px;">
+                    <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+                        <span style="color:var(--gray);">Guest</span>
+                        <span style="color:var(--cream);">@Model.Customer?.FullName</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+                        <span style="color:var(--gray);">Check-in</span>
+                        <span style="color:var(--cream);">@Model.CheckInDateTime.ToString("MMM dd, hh:mm tt")</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+                        <span style="color:var(--gray);">Check-out</span>
+                        <span style="color:var(--cream);">@Model.CheckOutDateTime.ToString("MMM dd, hh:mm tt")</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+                        <span style="color:var(--gray);">Payment</span>
+                        <span style="background:rgba(0,180,100,0.12); border:1px solid rgba(0,180,100,0.25); color:#4CD9A0; font-size:0.62rem; letter-spacing:2px; text-transform:uppercase; padding:3px 8px;">GCash</span>
+                    </div>
+                </div>
+
+                <hr class="gold-hr" style="margin:14px 0;" />
+
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:0.65rem; letter-spacing:3px; text-transform:uppercase; color:var(--gold);">Total</span>
+                    <span style="font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:700; color:var(--gold);">
+                        ₱@Model.TotalAmount.ToString("N2")
+                    </span>
+                </div>
+
+                <div style="margin-top:18px; background:rgba(201,168,76,0.06); border:1px solid rgba(201,168,76,0.15); padding:14px; font-size:0.78rem; color:var(--gray); line-height:1.7;">
+                    <i class="fas fa-shield-alt" style="color:var(--gold);"></i>
+                    Your reservation is held while you complete payment. Room is confirmed upon verification.
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <!-- QR Code library from cdnjs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        // ── Generate GCash QR Code ──────────────────────────────────────────────
+        // GCash deep link format: gcash://pay?amount=AMOUNT&remarks=REMARKS
+        const amount  = '@Model.TotalAmount.ToString("N2")';
+        const remarks = 'Alemar Budgetel Hotel - Room @Model.Room?.RoomNumber Reservation #@Model.ReservationId';
+        const gcashNum = '09171234567';
+
+        // Standard GCash QR payload (EMVCo / PhilSys format approximation)
+        // Encodes: number, amount, and merchant name for easy scan
+        const qrPayload = `gcash://pay?number=${gcashNum}&amount=${amount}&remarks=${encodeURIComponent(remarks)}`;
+
+        new QRCode(document.getElementById('gcashQR'), {
+            text: qrPayload,
+            width: 180,
+            height: 180,
+            colorDark: '#0D7C3D',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+
+        // ── Input sanitization ─────────────────────────────────────────────────
+        document.getElementById('gcashRefInput').addEventListener('input', function () {
+            this.value = this.value.replace(/[^0-9]/g, '').slice(0, 13);
+        });
+
+        document.getElementById('gcashPhoneInput').addEventListener('input', function () {
+            this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11);
+        });
+
+        // ── Form validation ────────────────────────────────────────────────────
+        document.getElementById('paymentForm').addEventListener('submit', function (e) {
+            const ref   = document.getElementById('gcashRefInput').value;
+            const phone = document.getElementById('gcashPhoneInput').value;
+
+            if (ref.length !== 13) {
+                e.preventDefault();
+                alert('GCash reference number must be exactly 13 digits.');
+                document.getElementById('gcashRefInput').focus();
+                return false;
+            }
+
+            if (phone.length !== 11 || !phone.startsWith('09')) {
+                e.preventDefault();
+                alert('Please enter a valid GCash mobile number (09XXXXXXXXX).');
+                document.getElementById('gcashPhoneInput').focus();
+                return false;
+            }
+
+            if (!confirm('Have you completed the GCash payment of ₱@Model.TotalAmount.ToString("N2")?\n\nClick OK to confirm your booking.')) {
+                e.preventDefault();
+                return false;
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        });
+    </script>
+}

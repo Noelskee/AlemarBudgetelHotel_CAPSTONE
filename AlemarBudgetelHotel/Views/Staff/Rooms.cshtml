@@ -1,0 +1,133 @@
+@model IEnumerable<AlemarBudgetelHotel.Models.Room>
+
+@{
+    ViewData["Title"] = "Rooms";
+    Layout = "_StaffLayout";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-bed"></i> Rooms</h2>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Room Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center border-success">
+                <div class="card-body">
+                    <h3 class="text-success">@Model.Count(r => r.Status == RoomStatus.Available)</h3>
+                    <p class="mb-0">Available</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-danger">
+                <div class="card-body">
+                    <h3 class="text-danger">@Model.Count(r => r.Status == RoomStatus.Occupied)</h3>
+                    <p class="mb-0">Occupied</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-warning">
+                <div class="card-body">
+                    <h3 class="text-warning">@Model.Count(r => r.Status == RoomStatus.Maintenance)</h3>
+                    <p class="mb-0">Maintenance</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-primary">
+                <div class="card-body">
+                    <h3 class="text-primary">@Model.Count()</h3>
+                    <p class="mb-0">Total Rooms</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rooms Grid -->
+    <div class="row">
+        @foreach (var room in Model)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm room-card">
+                    <div class="card-header bg-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-door-open"></i> Room @room.RoomNumber</h5>
+                            @if (room.Status == RoomStatus.Available)
+                            {
+                                <span class="badge bg-success">Available</span>
+                            }
+                            else if (room.Status == RoomStatus.Occupied)
+                            {
+
+                                <span class="badge bg-danger">Occupied</span>
+                            }
+                            else if (room.Status == RoomStatus.Maintenance)
+                            {
+
+                                <span class="badge bg-warning">Maintenance</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-info">Reserved</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2"><strong>Type:</strong> <span class="badge bg-primary">@room.Type</span></div>
+                        <div class="mb-2"><strong>Floor:</strong> @room.Floor &nbsp;|&nbsp; <strong>Capacity:</strong> @room.Capacity pax</div>
+                        <div class="mb-3"><small class="text-muted">@room.Description</small></div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-1"><span>3 Hours:</span><strong>₱@room.Price3Hours.ToString("N2")</strong></div>
+                        <div class="d-flex justify-content-between mb-1"><span>12 Hours:</span><strong>₱@room.Price12Hours.ToString("N2")</strong></div>
+                        <div class="d-flex justify-content-between"><span>24 Hours:</span><strong>₱@room.Price24Hours.ToString("N2")</strong></div>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary w-100 dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="fas fa-toggle-on"></i> Update Status
+                            </button>
+                            <ul class="dropdown-menu w-100">
+                                <li>
+                                    <form method="post" asp-action="UpdateRoomStatus" asp-controller="Staff">
+                                        <input type="hidden" name="roomId" value="@room.RoomId" />
+                                        <input type="hidden" name="status" value="Available" />
+                                        <button type="submit" class="dropdown-item text-success"><i class="fas fa-check"></i> Available</button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form method="post" asp-action="UpdateRoomStatus" asp-controller="Staff">
+                                        <input type="hidden" name="roomId" value="@room.RoomId" />
+                                        <input type="hidden" name="status" value="Maintenance" />
+                                        <button type="submit" class="dropdown-item text-warning"><i class="fas fa-tools"></i> Maintenance</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .room-card {
+        transition: transform 0.2s;
+    }
+
+        .room-card:hover {
+            transform: translateY(-4px);
+        }
+</style>

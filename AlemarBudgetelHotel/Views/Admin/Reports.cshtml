@@ -1,0 +1,152 @@
+﻿@{
+    ViewData["Title"] = "Reports";
+    Layout = "_AdminLayout";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-chart-bar"></i> Reports</h2>
+        <button class="btn btn-outline-primary" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Report
+        </button>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="card mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="fas fa-filter"></i> Filter Report</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" asp-action="Reports" asp-controller="Admin">
+                <div class="row align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">To Date</label>
+                        <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Report Type</label>
+                        <select name="reportType" class="form-select">
+                            <option value="Revenue" selected="@(ViewBag.ReportType == "Revenue" ? "selected" : null)">Revenue</option>
+                            <option value="Occupancy" selected="@(ViewBag.ReportType == "Occupancy" ? "selected" : null)">Occupancy</option>
+                            <option value="Customers" selected="@(ViewBag.ReportType == "Customers" ? "selected" : null)">Customers</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-chart-line"></i> Generate Report
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-success text-center">
+                <div class="card-body">
+                    <i class="fas fa-peso-sign fa-2x text-success mb-2"></i>
+                    <h4 class="text-success">₱@ViewBag.TotalRevenue.ToString("N2")</h4>
+                    <p class="mb-0 text-muted">Total Revenue</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-primary text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-check fa-2x text-primary mb-2"></i>
+                    <h4 class="text-primary">@ViewBag.TotalReservations</h4>
+                    <p class="mb-0 text-muted">Total Reservations</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info text-center">
+                <div class="card-body">
+                    <i class="fas fa-check-circle fa-2x text-info mb-2"></i>
+                    <h4 class="text-info">@ViewBag.ConfirmedReservations</h4>
+                    <p class="mb-0 text-muted">Confirmed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning text-center">
+                <div class="card-body">
+                    <i class="fas fa-bed fa-2x text-warning mb-2"></i>
+                    <h4 class="text-warning">@ViewBag.OccupancyRate%</h4>
+                    <p class="mb-0 text-muted">Current Occupancy</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Chart (last 7 days) -->
+    <div class="card">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="fas fa-chart-area"></i> Revenue - Last 7 Days</h5>
+        </div>
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(ViewBag.ChartData?.ToString()) && ViewBag.ChartData?.ToString() != "")
+            {
+                <canvas id="revenueChart" height="100"></canvas>
+            }
+            else
+            {
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-chart-area fa-3x mb-3"></i>
+                    <p>No revenue data available for the selected period.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <script>
+        @if (!string.IsNullOrEmpty(ViewBag.ChartData?.ToString()))
+        {
+                <text>
+                const ctx = document.getElementById('revenueChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [@Html.Raw(ViewBag.ChartLabels)],
+                        datasets: [{
+                            label: 'Revenue (₱)',
+                            data: [@Html.Raw(ViewBag.ChartData)],
+                            backgroundColor: 'rgba(40, 167, 69, 0.5)',
+                            borderColor: 'rgba(40, 167, 69, 1)',
+                            borderWidth: 2,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => '₱' + ctx.parsed.y.toLocaleString('en-PH', {minimumFractionDigits: 2})
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: val => '₱' + val.toLocaleString()
+                                }
+                            }
+                        }
+                    }
+                });
+                </text>
+        }
+    </script>
+}

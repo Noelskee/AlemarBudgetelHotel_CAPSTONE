@@ -1,0 +1,176 @@
+@model IEnumerable<AlemarBudgetelHotel.Models.Reservation>
+
+@{
+    ViewData["Title"] = "Reservations";
+    Layout = "_StaffLayout";
+    var currentFilter = ViewBag.CurrentFilter as string;
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-calendar-alt"></i> Reservations</h2>
+        <span class="badge bg-primary fs-6">@Model.Count() total</span>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Filter Tabs -->
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item"><a class="nav-link @(string.IsNullOrEmpty(currentFilter) ? "active" : "")" href="/Staff/Reservations">All</a></li>
+        <li class="nav-item"><a class="nav-link @(currentFilter == "Pending" ? "active" : "")" href="/Staff/Reservations?status=Pending"><span class="badge bg-warning">Pending</span></a></li>
+        <li class="nav-item"><a class="nav-link @(currentFilter == "Confirmed" ? "active" : "")" href="/Staff/Reservations?status=Confirmed"><span class="badge bg-success">Confirmed</span></a></li>
+        <li class="nav-item"><a class="nav-link @(currentFilter == "CheckedIn" ? "active" : "")" href="/Staff/Reservations?status=CheckedIn"><span class="badge bg-info">Checked In</span></a></li>
+        <li class="nav-item"><a class="nav-link @(currentFilter == "CheckedOut" ? "active" : "")" href="/Staff/Reservations?status=CheckedOut"><span class="badge bg-secondary">Checked Out</span></a></li>
+    </ul>
+
+    <!-- Search -->
+    <div class="mb-3">
+        <input type="text" id="searchInput" class="form-control" placeholder="Search by customer name, room number, GCash ref...">
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="reservationsTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer</th>
+                                <th>Room</th>
+                                <th>Check-In</th>
+                                <th>Check-Out</th>
+                                <th>Amount</th>
+                                <th>Payment</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reservation in Model)
+                            {
+                                <tr>
+                                    <td><strong>#@reservation.ReservationId</strong></td>
+                                    <td>
+                                        <div><strong>@reservation.Customer?.FullName</strong></div>
+                                        <small class="text-muted">@reservation.Customer?.PhoneNumber</small>
+                                    </td>
+                                    <td>
+                                        <i class="fas fa-bed"></i> @reservation.Room?.RoomNumber
+                                        <br><small class="text-muted">@reservation.Room?.Type</small>
+                                    </td>
+                                    <td><small>@reservation.CheckInDateTime.ToString("MMM dd, hh:mm tt")</small></td>
+                                    <td><small>@reservation.CheckOutDateTime.ToString("MMM dd, hh:mm tt")</small></td>
+                                    <td><strong>₱@reservation.TotalAmount.ToString("N2")</strong></td>
+                                    <td>
+                                        @if (reservation.Payment != null)
+                                        {
+                                            <span class="badge bg-success"><i class="fas fa-check"></i> Paid</span>
+                                            <br>
+
+                                            <small class="text-muted" style="font-size:0.7rem;">@reservation.Payment.GCashReferenceNumber</small>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Unpaid</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (reservation.Status == ReservationStatus.Confirmed)
+                                        {
+                                            <span class="badge bg-success">Confirmed</span>
+                                        }
+                                        else if (reservation.Status == ReservationStatus.Pending)
+                                        {
+
+                                            <span class="badge bg-warning">Pending</span>
+                                        }
+                                        else if (reservation.Status == ReservationStatus.CheckedIn)
+                                        {
+
+                                            <span class="badge bg-info">Checked In</span>
+                                        }
+                                        else if (reservation.Status == ReservationStatus.CheckedOut)
+                                        {
+
+                                            <span class="badge bg-secondary">Checked Out</span>
+                                        }
+                                        else
+                                        {
+
+                                            <span class="badge bg-danger">Cancelled</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            @if (reservation.Status == ReservationStatus.Pending && reservation.Payment != null)
+                                            {
+                                                <form method="post" asp-action="VerifyPayment" asp-controller="Staff" style="display:inline;">
+                                                    <input type="hidden" name="reservationId" value="@reservation.ReservationId" />
+                                                    <button type="submit" class="btn btn-sm btn-success" title="Verify Payment & Confirm" onclick="return confirm('Verify payment and confirm reservation #@reservation.ReservationId?')">
+                                                        <i class="fas fa-check-double"></i> Verify
+                                                    </button>
+                                                </form>
+                                            }
+                                            @if (reservation.Status == ReservationStatus.Confirmed)
+                                            {
+                                                <form method="post" asp-action="CheckIn" asp-controller="Staff" style="display:inline;">
+                                                    <input type="hidden" name="reservationId" value="@reservation.ReservationId" />
+                                                    <button type="submit" class="btn btn-sm btn-info" title="Check In" onclick="return confirm('Check in reservation #@reservation.ReservationId?')">
+                                                        <i class="fas fa-sign-in-alt"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            @if (reservation.Status == ReservationStatus.CheckedIn)
+                                            {
+                                                <form method="post" asp-action="CheckOut" asp-controller="Staff" style="display:inline;">
+                                                    <input type="hidden" name="reservationId" value="@reservation.ReservationId" />
+                                                    <button type="submit" class="btn btn-sm btn-secondary" title="Check Out" onclick="return confirm('Check out reservation #@reservation.ReservationId?')">
+                                                        <i class="fas fa-sign-out-alt"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                    <h4>No Reservations Found</h4>
+                    <p class="text-muted">@(string.IsNullOrEmpty(currentFilter) ? "Reservations appear here when customers book." : $"No {currentFilter} reservations.")</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('searchInput').addEventListener('keyup', function () {
+            const val = this.value.toLowerCase();
+            document.querySelectorAll('#reservationsTable tbody tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(val) ? '' : 'none';
+            });
+        });
+    </script>
+}
